@@ -1,6 +1,6 @@
 # Tool catalogue
 
-57 tools across six groups. Every one but `lookup_indicator` is a thin wrapper
+62 tools across six groups. Every one but `lookup_indicator` is a thin wrapper
 over the app's local HTTP API: the MCP server never computes trading results, it
 calls the same endpoints the desktop screens call and reshapes the response so
 it fits in a model's context. (`lookup_indicator` reads the indicator catalogues from the manual that ships

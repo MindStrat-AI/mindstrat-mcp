@@ -307,30 +307,30 @@
         },
         "modeDescriptions": {
           "shuffle": "Randomly reorder trade sequence",
-          "bootstrap": "Resample trades with replacement",
-          "timeSlice": "Test on random time windows",
+          "bootstrap": "Resample blocks of consecutive trades",
+          "timeSlice": "Keep one stretch of consecutive trades",
           "dropPctMode": "Remove a random percentage of trades",
           "dropBestTrades": "Remove top trades to test robustness",
           "dropCluster": "Remove consecutive trade clusters",
           "noiseInjection": "Add random noise to trade P/L values",
-          "costDegradation": "Increase costs to test \"Edge\" / statistical advantage durability"
+          "costDegradation": "Take a share off each trade's result to test the edge's durability"
         },
         "modeExplanations": {
           "shuffle": "Reorders your trades at random. If the result depends strongly on when each trade occurred, the equity curve changes a lot — meaning your backtest is sensitive to the sequence. Only perturbs the order, not the trades themselves.",
-          "bootstrap": "Samples your trades with replacement (some appear multiple times, others not at all). Generates alternative scenarios for what could have happened with a different sample. This is the primary mode for estimating the range of possible outcomes.",
-          "timeSlice": "Crops a window from the history and measures the strategy there. If the \"Edge\" / statistical advantage only worked in a specific period (a regime), windows outside that period will fail. Detects regime dependency.",
+          "bootstrap": "Builds a new history of the same length from blocks of consecutive trades drawn at random: some blocks appear more than once, others not at all. Generates alternative scenarios for what could have happened with a different sample. This is the primary mode for estimating the range of possible outcomes.",
+          "timeSlice": "Keeps one stretch of consecutive trades (a share of all of them, at least 10) and measures the strategy there. If the \"Edge\" / statistical advantage only worked in a specific period (a regime), stretches outside that period will fail. Detects regime dependency.",
           "dropPctMode": "Removes a random percentage of trades. Simulates what would happen if you missed some signals — the strategy should withstand losing some without losing all the \"Edge\" / statistical advantage.",
           "dropBestTrades": "Removes the top X% most profitable trades. If after removing the best ones the strategy is no longer profitable, the \"Edge\" / statistical advantage depends on a few outliers. Dangerous: if those outliers don't repeat, the strategy dies.",
           "dropCluster": "Removes a contiguous block of trades (simulates a losing streak, a connection outage, or a broken market period). Measures whether your strategy survives a concentrated bad streak.",
           "noiseInjection": "Adds random noise to each trade (simulates slippage, imperfect fills, timing). Measures how much your result moves under realistic execution variation.",
-          "costDegradation": "Increases costs (slippage + commissions) on each trade by a random percentage. Measures what happens if your broker charges more, or if your fills are worse than assumed in the backtest."
+          "costDegradation": "Takes a random share, up to the maximum, off each trade's result: winners shrink and losers grow. Measures what happens if your fills or fees are worse than assumed in the backtest. To test a higher commission itself, run the backtest again with it."
         },
         "paramExplanations": {
           "bootstrap": {
             "blockSize": "Size of the block sampled each time. Small blocks (5-10) preserve little temporal context; large blocks (50+) preserve more correlation between nearby trades."
           },
           "timeSlice": {
-            "windowPct": "What fraction of the history each window covers. Small windows (10-30%) detect regimes better; large windows (60-90%) are less restrictive."
+            "windowPct": "What fraction of the trades each stretch keeps. Small stretches (10-30%) detect regimes better; large ones (60-90%) are less restrictive."
           },
           "dropPctMode": {
             "dropPctMin": "Minimum % of trades to remove per simulation. Each sim picks a random value between Min and Max.",
@@ -348,7 +348,7 @@
             "noisePct": "Noise magnitude as a fraction of your trades' std. 5% is realistic; 30%+ is high stress."
           },
           "costDegradation": {
-            "maxCostPct": "Maximum extra cost to apply per trade, as % of the trade value. 3% is realistic for liquid futures; 10%+ is stress."
+            "maxCostPct": "The most taken off each trade's result, as % of that result. 3% is a mild haircut; 10%+ is stress."
           }
         },
         "summary": "{{count}} mode{{plural}} · {{sims}} sims · {{profile}}"
@@ -549,7 +549,7 @@
       },
       "pricePaths": {
         "title": "Market Monte Carlo",
-        "explanation": "Re-runs the saved strategy on thousands of altered price histories and answers three questions separately: does it hold on similar histories?, does it survive the worst?, is there an edge or is it luck? It runs alone, on a saved strategy.",
+        "explanation": "Re-runs the saved strategy on hundreds to thousands of altered price histories and answers three questions separately: does it hold on similar histories?, does it survive the worst?, is there an edge or is it luck? It runs alone, on a saved strategy.",
         "configure": "Configure Market Monte Carlo",
         "summary": "{{depth}} · {{scenarios}} scenarios",
         "exclusiveHint": "Turn off Market Monte Carlo to use this test.",
@@ -800,6 +800,7 @@
         "customSeverity": "{{name}}: {{label}}",
         "severity": {
           "within_history": "within what has happened",
+          "within_crypto_record": "within the crypto record",
           "beyond_history": "beyond what has happened",
           "beyond_record": "beyond the record",
           "near_record": "near the record"

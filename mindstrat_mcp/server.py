@@ -19,7 +19,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 
-from mindstrat_mcp import config  # noqa: E402
+from mindstrat_mcp import __version__, config  # noqa: E402
 from mindstrat_mcp.client import BackendClient  # noqa: E402
 from mindstrat_mcp.tools import assets as assets_tools  # noqa: E402
 from mindstrat_mcp.tools import creator as creator_tools  # noqa: E402
@@ -97,9 +97,9 @@ Three more from that document, because each fails silently: a `method` the
 engine does not know falls back to Random; a parameter range is expanded from
 the TYPE of its `default`, so an integer default searches whole numbers however
 fine the step, and a range reaching 0 on a stop-loss means no stop at all; and
-`sharpe` is offered as an objective but does not exist in the engine, which
-makes every candidate score 0 and leaves the first cycle as the permanent
-"best". Use `profit` or `winrate`.
+`sqn` is offered as an objective in the rolling dialog but does not exist in the
+engine, which makes every candidate score 0 and leaves the first cycle as the
+permanent "best". Use `profit`, `winrate` or `sharpe`.
 
 Writing a strategy is governed by the MSF format, version 1.1, and by one rule
 above all others: the same `trading_strategy()` runs in the backtest and in
@@ -190,7 +190,7 @@ not close an open position, so never report a stop as a position closed.
 mcp = MCPServer(
     name="mindstrat",
     instructions=INSTRUCTIONS,
-    version="0.1.0",
+    version=__version__,
 )
 
 client = BackendClient()

@@ -70,7 +70,7 @@ Adding a member is synchronous and expensive — it re-runs that strategy's full
 
 Where a strategy stops being research and starts sending orders. The user picks a saved strategy, pins it to a symbol, timeframe and exchange profile, chooses an environment, sets the capital configuration and deploys.
 
-`environment="demo"` paper-trades against the exchange's testnet. **`environment="live"` trades real money** on the user's own account through a stored API key.
+`environment="demo"` paper-trades on the exchange's live prices: no order is sent, and each fill is simulated at the tick's price adjusted by `slippage_bps`. **`environment="live"` trades real money** on the user's own account through a stored API key.
 
 From then on it is a monitoring surface: status per deployed strategy, P&L, trades, events, and two mutations — change the order size, or stop.
 

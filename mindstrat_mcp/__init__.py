@@ -5,4 +5,12 @@ are plain async functions taking a BackendClient, so they stay independent of
 the MCP transport and can later be mounted inside the backend itself.
 """
 
-__version__ = "0.1.0"
+from importlib.metadata import PackageNotFoundError, version
+
+# pyproject.toml is the single place the version is written; the server
+# announces it to clients during the MCP handshake.
+try:
+    __version__ = version("mindstrat-mcp")
+except PackageNotFoundError:
+    # Run from a source checkout that was never installed.
+    __version__ = "0.0.0+dev"

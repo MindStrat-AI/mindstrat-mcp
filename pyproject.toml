@@ -5,14 +5,20 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mindstrat-mcp"
-version = "0.3.1"
-description = "Drive the MindStrat desktop trading app from Claude Code, and write strategies in its MSF format."
+version = "0.3.2"
+description = "Run the whole MindStrat trading workflow from your AI assistant: market data, backtests, validation and live trading."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "MindStrat" }]
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-keywords = ["mcp", "model-context-protocol", "trading", "backtesting", "mindstrat"]
+keywords = ["mcp", "model-context-protocol", "trading", "backtesting", "crypto", "algorithmic-trading", "mindstrat"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
 
 # Deliberately small. This server talks HTTP to the app's local backend; it does
 # not import the app, so it needs none of its scientific stack.
@@ -27,6 +33,7 @@ mindstrat-mcp = "mindstrat_mcp.server:main"
 
 [project.urls]
 Homepage = "https://mindstrat.ai"
+Documentation = "https://mindstrat.ai/features/mcp-server/"
 Repository = "https://github.com/MindStrat-AI/mindstrat-mcp"
 Issues = "https://github.com/MindStrat-AI/mindstrat-mcp/issues"
 
