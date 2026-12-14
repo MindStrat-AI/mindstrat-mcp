@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mindstrat-mcp"
-version = "0.3.2"
-description = "Run the whole MindStrat trading workflow from your AI assistant: market data, backtests, validation and live trading."
+version = "0.3.3"
+description = "Algorithmic crypto trading: backtest, optimize, validate and live-trade from your AI assistant"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "MindStrat" }]
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-keywords = ["mcp", "model-context-protocol", "trading", "backtesting", "crypto", "algorithmic-trading", "mindstrat"]
+keywords = ["mcp", "model-context-protocol", "trading", "backtesting", "crypto", "algorithmic-trading", "quantitative-finance", "monte-carlo", "mindstrat"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Operating System :: Microsoft :: Windows",

@@ -93,7 +93,10 @@ def _registry() -> Dict[str, Any]:
     try:
         return json.loads(TOOL_REGISTRY.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        logger.warning("Could not read %s: %s", TOOL_REGISTRY, exc)
+        # Every installed copy lands here (there is no app repo around it), and
+        # the snapshot answers instead: only worth a warning when it cannot.
+        level = logging.DEBUG if _snapshot() else logging.WARNING
+        logger.log(level, "Could not read %s: %s", TOOL_REGISTRY, exc)
         return {}
 
 

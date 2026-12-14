@@ -2,20 +2,20 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.MindStrat-AI/mindstrat-mcp",
   "title": "MindStrat",
-  "description": "Run MindStrat from your AI assistant: market data, backtests, optimization, validation, live trading",
+  "description": "Algorithmic crypto trading: backtest, optimize, validate and live-trade from your AI assistant",
   "repository": {
     "url": "https://github.com/MindStrat-AI/mindstrat-mcp",
     "source": "github",
     "id": "1366425021"
   },
   "websiteUrl": "https://mindstrat.ai/features/mcp-server/",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "mindstrat-mcp",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
