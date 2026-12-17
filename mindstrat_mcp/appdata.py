@@ -31,7 +31,11 @@ from typing import Any, Dict, Set
 
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+# In a checkout of the app's repo, its root is three folders above this package.
+# Installed, or near the filesystem root (/app in a container), there are fewer
+# folders and no app repo: every read below then falls back to the snapshot.
+REPO_ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parent / "_no_app_repo"
 TOOL_REGISTRY = REPO_ROOT / "resources" / "ai" / "tool_registry.json"
 OPTIMIZER_METHODS = REPO_ROOT / "strategy_optimizer" / "optimization_methods" / "__init__.py"
 MONTE_CARLO_SRC = (

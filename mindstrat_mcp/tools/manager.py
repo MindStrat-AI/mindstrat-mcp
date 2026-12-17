@@ -30,6 +30,35 @@ from . import price_paths as price_paths_tools
 # Backends page these endpoints at a fixed 100 records.
 BACKEND_PAGE_SIZE = 100
 
+
+async def _page_of(
+    client: BackendClient,
+    path: str,
+    params: dict[str, Any],
+    page: int,
+    limit: int | None,
+) -> tuple[list[Any], Any, int, int]:
+    """Page ``page`` of ``limit`` rows from a list the backend serves 100 at a time.
+
+    Returns (rows, total, size, start). Trimming the backend's page to ``limit``
+    left its rows limit+1..100 out of reach: page 2 jumped to row 101. A page
+    that straddles two backend pages reads both.
+    """
+    size = clamp_limit(limit)
+    start = (max(page, 1) - 1) * size
+    backend_page, skip = divmod(start, BACKEND_PAGE_SIZE)
+    payload = await client.get(path, params={**params, "page": backend_page + 1}) or {}
+    rows = list(payload.get("results", []))[skip:]
+    total = payload.get("total")
+    if (
+        len(rows) < size
+        and isinstance(total, int)
+        and (backend_page + 1) * BACKEND_PAGE_SIZE < total
+    ):
+        following = await client.get(path, params={**params, "page": backend_page + 2}) or {}
+        rows += list(following.get("results", []))
+    return rows[:size], total, size, start
+
 # Each robustness test is served over a different channel, because each is a
 # different kind of result: Hold-Out belongs to a candidate and is identified
 # by its parameters, Monte Carlo belongs to a cycle and is identified by its
@@ -162,10 +191,10 @@ async def list_manager_strategies(
     """
     if isinstance(metrics_filter, dict):
         metrics_filter = json.dumps(metrics_filter)
-    payload = await client.get(
+    rows, total, size, start = await _page_of(
+        client,
         "/manager/strategies",
-        params={
-            "page": max(page, 1),
+        {
             "search": search,
             "symbol": symbol,
             "timeframe": timeframe,
@@ -174,20 +203,20 @@ async def list_manager_strategies(
             "metrics": metrics_filter,
             "sort": sort,
         },
+        page,
+        limit,
     )
-    results = (payload or {}).get("results", [])
-    size = clamp_limit(limit)
     trimmed = [
         round_numbers(strip_bulk(record, extra_keys=("snapshot_path", "history_file")))
-        for record in results[:size]
+        for record in rows
     ]
     return {
         "items": trimmed,
         "count": len(trimmed),
-        "total": (payload or {}).get("total"),
-        "page": (payload or {}).get("page", page),
-        "backend_page_size": (payload or {}).get("page_size", BACKEND_PAGE_SIZE),
-        "truncated_from_page": len(results) > size,
+        "total": total,
+        "page": max(page, 1),
+        "page_size": size,
+        "has_more": isinstance(total, int) and start + len(trimmed) < total,
     }
 
 
@@ -257,7 +286,10 @@ async def get_strategy_orders(
             return 0.0
 
     if event_type:
-        rows = [t for t in rows if str(t.get("type", "")).lower() == event_type]
+        # The engine's rows say "buy" or "sell" for an entry (pyramid legs
+        # included) and "close" for an exit; no row is typed "open".
+        wanted = ("buy", "sell") if event_type == "open" else ("close",)
+        rows = [t for t in rows if str(t.get("type", "")).lower() in wanted]
     if outcome:
         keep = {
             "winners": lambda p: p > 0,
@@ -307,10 +339,10 @@ async def list_optimizations(
     limit: int | None = None,
 ) -> dict[str, Any]:
     """List optimization runs with filters and sorting."""
-    payload = await client.get(
+    rows, total, size, start = await _page_of(
+        client,
         "/manager/optimizations",
-        params={
-            "page": max(page, 1),
+        {
             "search": search,
             "symbol": symbol,
             "timeframe": timeframe,
@@ -319,15 +351,16 @@ async def list_optimizations(
             "robust": robust,
             "sort": sort,
         },
+        page,
+        limit,
     )
-    results = (payload or {}).get("results", [])
-    size = clamp_limit(limit)
     return {
-        "items": round_numbers(results[:size]),
-        "count": min(len(results), size),
-        "total": (payload or {}).get("total"),
-        "page": (payload or {}).get("page", page),
-        "truncated_from_page": len(results) > size,
+        "items": round_numbers(rows),
+        "count": len(rows),
+        "total": total,
+        "page": max(page, 1),
+        "page_size": size,
+        "has_more": isinstance(total, int) and start + len(rows) < total,
     }
 
 
@@ -928,7 +961,7 @@ async def manage_portfolio(
     strategy_id: int | None = None,
     confirm: bool = False,
 ) -> dict[str, Any]:
-    """Create, update or delete a portfolio, or add a strategy to one."""
+    """Create, update or delete a portfolio, or add a strategy to one or remove it."""
     if action == "create":
         if not name:
             raise McpToolError("create requires name.")
@@ -967,6 +1000,18 @@ async def manage_portfolio(
             "next_step": f"get_portfolio({portfolio_id}) shows the combined book.",
         }
 
+    if action == "remove_strategy":
+        if portfolio_id is None or strategy_id is None:
+            raise McpToolError("remove_strategy requires portfolio_id and strategy_id.")
+        # The Strategy Manager's own remove button: the saved strategy stays.
+        await client.delete(f"/manager/portfolios/{portfolio_id}/strategies/{strategy_id}")
+        return {
+            "action": "remove_strategy",
+            "portfolio_id": portfolio_id,
+            "strategy_id": strategy_id,
+            "next_step": f"get_portfolio({portfolio_id}) shows the book without it.",
+        }
+
     if action == "delete":
         if portfolio_id is None:
             raise McpToolError("delete requires portfolio_id.")
@@ -979,7 +1024,7 @@ async def manage_portfolio(
         return {"action": "delete", "portfolio_id": portfolio_id, "deleted": True}
 
     raise McpToolError(
-        "action must be 'create', 'update', 'add_strategy' or 'delete'."
+        "action must be 'create', 'update', 'add_strategy', 'remove_strategy' or 'delete'."
     )
 
 

@@ -87,7 +87,7 @@ again, and save only once the strategy holds up.
 | `get_backtest` **RO** | One backtest's metrics; `"latest"` reads the last run. | `GET /ai/tools/get_backtest` |
 | `get_backtest_trades` **RO** | Closed positions, paged (max 30), plus a summary over the whole filtered set. One row per entry-to-exit round trip. | `GET /ai/tools/get_trades` |
 | `get_backtest_orders` **RO** | The individual fills behind those trades, paged (max 100) — what the Orders tab shows. One row per execution, carrying `leg_index`, `is_pyramid`, `is_partial_close`, `is_final_close` and the commission that fill actually paid. Pairing hides how a position was built; this is where a pyramid or a scale-out is visible. `status="not_executed"` (or `"all"`) lists the requests the engine recorded without executing, with their `reason`; every response carries `not_executed_by_reason` for the run — how an agent checks that the daily cap (`max_intraday_filled_orders`) never applied. | `GET /ai/tools/get_orders` |
-| `run_backtest` | Headless backtest of a saved strategy **or** arbitrary code. Leaves the editor session untouched. | `POST /ai/tools/run_backtest_from_strategy` \| `_from_code` |
+| `run_backtest` | Backtest of a saved strategy **or** arbitrary code in one call. Not headless: the code it runs becomes the editor's and the open Code Creator screen adopts it with its run, so the user sees what the AI did. A saved strategy runs at its own saved costs unless `capital_cfg` is passed; `costs_applied` reports the commission and slippage paid, and an older app that ignores both says so in `warning`. | `POST /ai/tools/run_backtest_from_strategy` \| `_from_code` |
 | `run_python` | Persistent Python kernel with the `ms` SDK, pandas and pandas-ta. Uses its own `chat_id` namespace so it never collides with the app's chat kernels. | `POST /ai/kernel/run`, `/ai/kernel/kill` |
 
 ## Strategy Manager
@@ -108,7 +108,7 @@ again, and save only once the strategy holds up.
 | `create_strategy_from_rolling` | Graduate a **template-origin** rolling run into a new saved strategy carrying the whole WalkForwardRolling bucket. Saved-origin runs use `attach_rolling_to_strategy` instead. | `POST /manager/strategies/from-rolling` |
 | `list_portfolios` **RO** | Portfolios with strategy counts and metric summaries. | `GET /manager/portfolios` |
 | `get_portfolio` **RO** | One portfolio's combined book: summary, totals, metrics, member contributions. Trades and the combined curve are stripped. | `GET /manager/portfolios/{id}` |
-| `manage_portfolio` **D** | Create, update, delete a portfolio or add a strategy to one. Delete needs `confirm=true`. | `POST/PUT/DELETE /manager/portfolios...` |
+| `manage_portfolio` **D** | Create, update, delete a portfolio, or add a strategy to one or remove it. Delete needs `confirm=true`. | `POST/PUT/DELETE /manager/portfolios...` |
 | `delete_manager_items` **D** | Delete a strategy or an optimization through the deletion queue. | `POST /manager/deletions` |
 | `get_manager_job_status` **RO** | Poll the snapshot and deletion queues. A completed snapshot job points at the finalist validation pass. | `GET /manager/{snapshots\|deletions}/jobs/{id}` |
 
@@ -123,9 +123,9 @@ again, and save only once the strategy holds up.
 |---|---|---|
 | `prepare_optimization` **RO** | Build a runnable configuration from a saved strategy — base parameters, ranges, capital config, robustness config, auxiliary datasets — plus the size of the search space. Ranges come back only if the strategy has them saved — choosing them is an analysis decision, not a default to fill in. | `GET /strategies/saved/{id}/optimizer-sync`, `POST /optimizer/parameters/preview` |
 | `configure_optimization` | Fill in the Optimizer screen's form — strategy, dataset, search space, method, metric, cycles, robustness (walk-forward, Trade Monte Carlo, intrabar **and the Market Monte Carlo**, which runs alone), the sequential methods' own budgets, and auxiliary datasets — then ask the screen to show it, and start nothing. Works with the screen closed; `screen_updated` says whether it is on display. Workers and RAM cap stay the user's unless overridden. | `POST /optimizer/settings` + `reload_config` |
-| `start_optimization` | Press Start on that screen, running what is configured there. No arguments. | `POST /optimizer/panel/command` |
+| `start_optimization` | Start what is configured. The backend validates the stored form, shapes the engine's payload and starts the job; the screen need not be open. No arguments. | `POST /optimizer/jobs/start-from-preset` |
 | `get_optimization_status` **RO** | Cycles saved, best profit, and `state` (`running`/`finished`) read from the engine itself — the stored status column never leaves 'running'. A finished run's response carries the selection sequence as `next_step`. | `GET /manager/optimizations/{id}/metadata` + `GET /optimizer/jobs/active` |
-| `control_optimization` | Pause, resume, stop, or rescale workers — through the screen, like the start. | `POST /optimizer/panel/command` |
+| `control_optimization` | Pause, resume, stop, or rescale workers (on a paused run), addressed to the engine by the run's ticket; the screen need not be open. | `POST /optimizer/jobs/{action}` |
 | `get_optimizer_capacity` **RO** | System RAM next to the user's configured workers and RAM cap, for sizing a run. | `GET /optimizer/system-info` + `/settings` |
 | `validate_finalist` | The finalist battery against a **saved strategy, unchanged**: rolling folds + harsh Monte Carlo modes at `every_pass` + intrabar, configured as a one-combination run (one numeric parameter pinned to its own value, Brute Force, 1 cycle). | composes `configure_optimization` + `start_optimization` |
 | `attach_rolling_to_strategy` | Attach a **saved-origin** rolling run's folds to its strategy — the last step of finalist validation. Template-origin runs use `create_strategy_from_rolling`. | `POST /strategies/saved/{id}/attach-rolling` |
@@ -139,29 +139,21 @@ again, and save only once the strategy holds up.
 > `configure_optimization` fills it from the strategy's base parameters and
 > refuses when it cannot.
 
-**Configuring and starting are separate because the app separates them, and
-because the start has to happen where the user's start happens.** The screen's
-own handler validates the form, shapes the payloads the engine expects — the
-cycles budget becomes a `(mode, loops)` pair for Sequential MC and a jump
-config for Sequential Jump, and a rolling walk-forward rewrites it into cycles
-per fold — then binds the run's ticket, opens the result stream and resets the
-per-run buffers. A run launched straight at `POST /optimizer/jobs/start` gets
-none of that, stops producing cycles when it reaches its budget and never
-declares itself finished — leaving the backend refusing new runs. So the MCP
-configures the form and asks the screen to press its button.
+**Configuring and starting are separate because the app separates them:** the
+user reviews the form before anything runs. Starting goes through
+`POST /optimizer/jobs/start-from-preset`: the backend validates the stored form,
+shapes the payloads the engine expects — the cycles budget becomes a
+`(mode, loops)` pair for Sequential MC and a jump config for Sequential Jump,
+and a rolling walk-forward rewrites it into cycles per fold — binds the run's
+ticket and starts the job. So **the Optimizer screen does not need to be open**,
+neither to configure nor to start. A configuration that cannot run is refused
+before anything starts (422, every reason listed), and a run that is active or
+still shutting down blocks a new one (409).
 
-Both go through `POST /optimizer/panel/command`, a single-slot mailbox the
-screen polls once a second while it is mounted and acks with `done` or
-`rejected` plus its own message. Configuring queues `reload_config` after
-writing the preset, because the screen hydrates its form when it mounts and
-only then — without it an open screen would keep showing the previous run.
-
-The consequence: **the Optimizer screen must be open to start.** If it is not,
-the command waits up to ten minutes and then expires, and the tool says so
-rather than reporting a run that never began — an optimization firing an hour
-later, when the screen next happens to open, is a surprise with a real compute
-cost. Configuring has no such requirement: the preset is on disk either way,
-and `screen_updated: false` reports that nothing is on display yet.
+Configuring also queues `reload_config` through `POST /optimizer/panel/command`,
+a mailbox the screen polls while it is mounted, because the screen hydrates its
+form when it mounts and only then — without it an open screen would keep
+showing the previous run. `screen_updated` says whether it did.
 
 Results are read with the Strategy Manager tools above. The optimization itself
 — search method, workers, robustness tests, Monte Carlo perturbations,
@@ -174,7 +166,8 @@ also returns `range_warnings` for ranges that will not search what you intend.
 `mindstrat://settings` explains what each one means, in what units, and which
 defaults lie. Three things are worth knowing before the first run:
 
-> A `method` that is not one of the seven **silently falls back to `Random`**.
+> `configure_optimization` **refuses a `method` that is not one of the seven**:
+> behind it, the engine would fall back to another method without saying so.
 >
 > The objective `metric` accepts `profit`, `winrate` and `sharpe`. The rolling
 > dialog's `sqn` still does not exist in the engine, so selecting it makes every

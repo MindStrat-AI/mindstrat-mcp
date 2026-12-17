@@ -47,12 +47,14 @@ _last_run: dict[str, Any] = {}
 _SEARCH_METHOD_NOTES = {
     "Random": "Uniform sampling. The safe default for unmapped terrain.",
     "Brute Force": "Every combination. Only when total_combinations is small.",
-    "Random Improvements": "Random, building on what improves. Refines a known region.",
-    "Sequential Improvement": "One parameter at a time, by priority.",
-    "Sequential MC": "Sequential, repeated over several loops.",
+    "Sequential MC": "One parameter at a time by priority, repeated over several loops.",
     "Sequential Jump": "Sequential with jumps out of local optima.",
-    "Annealing Thermal": "Simulated annealing: wide early, narrow later.",
 }
+
+# The methods the Optimizer screen offers. The engine runs more, which the screen
+# hides on purpose; the user has to see there whatever the AI configures, so only
+# these are offered here.
+_SCREEN_METHODS = {"Random", "Brute Force", "Sequential MC", "Sequential Jump"}
 
 # All modes perturb the sequence of trade P&Ls, not the market data.
 _MONTE_CARLO_NOTES = {
@@ -246,7 +248,9 @@ async def prepare_optimization(
             },
             "range_warnings": _range_warnings(ranges),
             "options": {
-                "search_methods": describe(search_method_names(), _SEARCH_METHOD_NOTES),
+                "search_methods": describe(
+                    search_method_names() & _SCREEN_METHODS, _SEARCH_METHOD_NOTES
+                ),
                 "robustness": {
                     "walk_forward": {
                         "holdout": "One split (split_pct: 70 trains on the first "
@@ -297,7 +301,7 @@ async def prepare_optimization(
                                       "drop_best_trades before believing any of "
                                       "it. See OPTIMIZATION.md.",
             },
-            "next_step": "Pass these values to start_optimization (adjust ranges first if needed).",
+            "next_step": "Pass these values to configure_optimization (adjust ranges first if needed), then start_optimization.",
         }
     )
 
@@ -856,20 +860,19 @@ async def configure_optimization(
 
 
 def _validate_method(method: str) -> str:
-    """Refuse a method the engine does not know.
+    """Refuse a method the Optimizer screen does not offer.
 
-    ``METHODS.get(method, METHODS.get("Random"))`` means an unrecognised name
-    costs a whole run and says nothing while it does it. The screen normalises
-    what it can, but a name it cannot map falls through to the same silent
-    default, so this rejects it here where the caller can still fix it.
+    The engine runs more than the screen shows, and
+    ``METHODS.get(method, METHODS.get("Random"))`` turns a name it does not know
+    into a whole Random run that says nothing. Only the screen's methods pass,
+    so the user can see there what was configured, and anything else is
+    rejected here where the caller can still fix it.
     """
-    known = search_method_names()
-    if not known or method in known:  # source unreadable — do not block the run
+    if method in _SCREEN_METHODS:
         return method
     raise McpToolError(
-        f"'{method}' is not a search method this app knows, and the engine "
-        f"would silently fall back to Random. Choose one of: "
-        f"{', '.join(sorted(known))}."
+        f"'{method}' is not a method the Optimizer screen offers, so it is not "
+        f"offered here. Choose one of: {', '.join(sorted(_SCREEN_METHODS))}."
     )
 
 

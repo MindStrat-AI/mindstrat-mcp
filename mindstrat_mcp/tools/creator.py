@@ -12,8 +12,11 @@ editor_load_code asks for confirmation because it replaces what that screen
 currently holds; the rest operate on whatever is already loaded.
 
 Note the difference between the two backtest tools: editor_run_backtest runs
-what is in the editor (and picks up parameter edits), while run_backtest is
-headless and leaves the editor session untouched.
+what is in the editor (and picks up parameter edits), while run_backtest runs a
+saved strategy or raw code in one call. run_backtest is not headless: the code
+it runs becomes the editor's, and the open screen adopts it with its run, so
+the user sees in real time what the AI does. Both fill the single last-backtest
+slot.
 """
 
 from __future__ import annotations
@@ -430,6 +433,25 @@ async def get_backtest_orders(
     )
 
 
+# What the engine applies for a cost the run's configuration leaves out
+# (position_engine.py), so the costs reported are the ones the run paid.
+_ENGINE_COST_DEFAULTS = {
+    "commission": 0.0,
+    "commission_type": "percent",
+    "slippage_mode": "none",
+    "slippage_bps": 0.0,
+    "slippage_k": 1.0,
+}
+
+_OLDER_APP_COSTS = (
+    "This version of the MindStrat app ran the backtest at the Strategy Creator's cost "
+    "settings, shown in costs_applied: it ignores capital_cfg and a saved strategy's own "
+    "costs in run_backtest. Ask the user to update the app. Until then, for other costs "
+    "load the code with editor_load_code and run editor_run_backtest with capital_cfg, "
+    "which every version applies."
+)
+
+
 async def run_backtest(
     client: BackendClient,
     dataset_id: str,
@@ -438,8 +460,13 @@ async def run_backtest(
     parameters: dict[str, Any] | None = None,
     auxiliary_dataset_ids: dict[str, str] | None = None,
     strategy_name: str | None = None,
+    capital_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run a headless backtest from a saved strategy or from raw code."""
+    """Run a backtest from a saved strategy or from raw code, on screen.
+
+    Without capital_cfg a saved strategy runs at its own saved costs and raw
+    code at the Code Creator settings.
+    """
     if bool(strategy_id) == bool(code):
         raise McpToolError("Provide exactly one of strategy_id or code.")
 
@@ -468,9 +495,27 @@ async def run_backtest(
         }
         if strategy_name:
             body["strategy_name"] = strategy_name
+    if capital_cfg:
+        body["capital_cfg"] = capital_cfg
 
     payload = await client.post(path, json=body, timeout=config.LONG_TIMEOUT)
     shaped = round_numbers(strip_bulk(payload))
+    if isinstance(shaped, dict) and shaped.get("status") == "completed":
+        applied = shaped.get("capital_cfg")
+        if applied is None:
+            # Apps up to 0.2.7 do not report the costs, and run at the Creator's
+            # whatever was asked: the run they record says what was paid.
+            if strategy_id or capital_cfg:
+                shaped["warning"] = _OLDER_APP_COSTS
+            try:
+                session = await client.get("/strategies/session")
+                applied = ((session or {}).get("last_run") or {}).get("capital")
+            except McpToolError:
+                applied = None  # the backtest ran; only its costs are unknown
+        if isinstance(applied, dict):
+            shaped["costs_applied"] = {
+                key: applied.get(key, default) for key, default in _ENGINE_COST_DEFAULTS.items()
+            }
     if isinstance(shaped, dict) and not shaped.get("execution_error"):
         shaped["next_step"] = (
             "Run the Live-Readiness Audit (mindstrat://msf/parity) before "

@@ -64,17 +64,14 @@ Also worth knowing: `initial_capital` does not constrain position size. There is
 
 ### Search method
 
-A name that is not one the engine knows **silently falls back to `Random`**, so a typo costs a whole run. The methods:
+A name that is not one the engine knows **silently falls back to `Random`**, so a typo costs a whole run. The methods, the four the Optimizer screen offers:
 
 | Method | How it searches | Use it when |
 |---|---|---|
 | `Random` | Uniform sampling | Mapping unknown terrain; the safe default |
 | `Brute Force` | Every combination | The space is genuinely small — check the combination count first |
-| `Random Improvements` | Random, building on what improves | Refining a known promising region |
-| `Sequential Improvement` | One parameter at a time, in priority order | Few parameters, or you want each one's contribution |
-| `Sequential MC` | Sequential, repeated over several loops | When one pass is not enough to settle |
+| `Sequential MC` | One parameter at a time, in priority order, repeated over several loops | Few parameters, or you want each one's contribution |
 | `Sequential Jump` | Sequential with jumps out of local optima | Sequential is getting stuck |
-| `Annealing Thermal` | Wide early, narrow later | A rugged space where greedy search traps itself |
 
 ### Objective metric
 

@@ -9,13 +9,13 @@
     "id": "1366425021"
   },
   "websiteUrl": "https://mindstrat.ai/features/mcp-server/",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "mindstrat-mcp",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

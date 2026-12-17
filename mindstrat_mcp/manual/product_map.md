@@ -64,7 +64,7 @@ A portfolio is a named grouping of saved strategies re-run and merged into one c
 
 Adding a member is synchronous and expensive — it re-runs that strategy's full backtest to build the cache, and can take minutes. If the rebuild fails the member stays in the book with an empty cache: it still takes its slice of capital and contributes nothing, so the totals are quietly a different book. Check each member's cache state before quoting an aggregate.
 
-**A strategy cannot be removed from a portfolio** — not through the MCP, not over HTTP, not in the UI. The only exits are deleting the saved strategy (which removes it from every portfolio) or deleting and rebuilding the portfolio. Say so rather than promising a removal.
+Removing a member (`manage_portfolio` with `action="remove_strategy"`, or the remove button in the Strategy Manager) takes it out of the book and keeps the saved strategy. Deleting the saved strategy removes it from every portfolio it was in.
 
 ### 6. Live Trading — deployment
 
@@ -100,7 +100,7 @@ Several of these look interchangeable and are not. Passing the wrong one is the 
 | **exchange account** | A stored API key, secret masked. | An **opaque string**, distinct from the exchange *slug*, which is a composed identifier with a strict grammar. |
 | **job** | Background work: a download, a snapshot (promoting a cycle), or a deletion. | 32 hex — **in all three queues**, so an id alone does not say which queue it belongs to. |
 
-"Candidate" and "finalist" are vocabulary, not objects. A candidate is a cycle you are considering; a finalist is a saved strategy you have validated. Promoting a candidate creates a *new* saved strategy, and promoting the same cycle twice creates two.
+"Candidate" and "finalist" are vocabulary, not objects. A candidate is a cycle you are considering; a finalist is a saved strategy you have validated. Promoting a candidate creates a *new* saved strategy; promoting the same cycle again overwrites that one, under the same id, with its name, favorite mark and robustness digest reset.
 
 ---
 
@@ -110,7 +110,7 @@ Three pieces of state are global to the backend process — one set for everyone
 
 **The Strategy Creator session.** The loaded code, its parameters and the loaded dataset. Loading code through the MCP replaces whatever the user has open, including unsaved work, with no undo — which is why it requires an explicit confirmation. The screen polls and adopts changes it did not make itself, so your edit visibly takes over their editor. Do not do it while the in-app AI chat is mid-turn.
 
-**The last backtest.** A single slot holding the most recent run's trades, metrics and cost configuration. Every backtest overwrites it — including a "headless" one. This is the basis the user's own *Save as Strategy* button reads from, so a run of yours can make their save fail, or worse, save your numbers under their strategy's name. If they have work in the editor they intend to save, tell them to save first.
+**The last backtest.** A single slot holding the most recent run's trades, metrics and cost configuration. Every backtest overwrites it — `run_backtest` included, which also loads the code it ran into the Code Creator, where the user sees it. This is the basis the user's own *Save as Strategy* button reads from, and a save refuses a run of other code than the one loaded. If they have work in the editor they intend to save, tell them to save first.
 
 **The Optimizer configuration.** A single file holding the entire form. Configuring through the MCP overwrites it wholesale rather than merging, and an open Optimizer screen re-reads it. Anything you do not set is inherited from whatever the user last left there — including the metric filters, which decide which cycles are written to the database at all. State plainly what you set and what you inherited.
 

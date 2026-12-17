@@ -31,7 +31,7 @@ It is a standard MCP server that runs locally, so it works with any assistant th
 | **Assistants** | Claude Code, Claude Desktop, Codex, Grok Build, Gemini CLI, GitHub Copilot in VS Code and other MCP clients that run local servers |
 | **Requires** | The MindStrat app on Windows 10 or 11, running and signed in, and [uv](https://docs.astral.sh/uv/) |
 | **Live trading** | Off by default. Once you enable it, every action still needs its own confirmation |
-| **Price** | Included in every MindStrat plan, from $19/month. Pro on monthly billing starts with a 30-day free trial, then $49/month |
+| **Price** | Included in every MindStrat plan, from $19/month. Try Pro free for 30 days, then $49/month unless you cancel (monthly billing only) |
 | **Install** | `uvx mindstrat-mcp@latest`, from [PyPI](https://pypi.org/project/mindstrat-mcp/). In the official MCP Registry as `io.github.MindStrat-AI/mindstrat-mcp` |
 | **License** | Apache-2.0, for this server and its manual |
 
@@ -135,7 +135,7 @@ This is what separates it from a bare set of commands. Your assistant reads Mind
 
 You need three things:
 
-1. **The MindStrat desktop app** (Windows), installed, **running** and signed in. This server talks to the app's local backend; it does nothing on its own. The MCP server is included in every plan; Pro on monthly billing starts with a 30-day free trial, then $49/month ([plans](https://mindstrat.ai/pricing/)).
+1. **The MindStrat desktop app** (Windows), installed, **running** and signed in. This server talks to the app's local backend; it does nothing on its own. The MCP server is included in every plan; you can try Pro free for 30 days, then $49/month unless you cancel (monthly billing only) ([plans](https://mindstrat.ai/pricing/)).
 2. **[uv](https://docs.astral.sh/uv/getting-started/installation/)**, which runs the server.
 3. **An AI assistant that runs local MCP servers.**
 
@@ -302,7 +302,7 @@ Today, Binance: Spot and USDⓈ-M futures, for market data and live trading. Bin
 
 ### How much does it cost?
 
-The MCP server is included in every MindStrat plan: Starter ($19/month), Pro ($49/month) and Elite ($149/month). Pro on monthly billing starts with a 30-day free trial, then $49/month. Your AI assistant comes from your AI provider, under your own account with them. See the [plans](https://mindstrat.ai/pricing/).
+The MCP server is included in every MindStrat plan: Starter ($19/month), Pro ($49/month) and Elite ($149/month). Try Pro free for 30 days, then $49/month unless you cancel (monthly billing only). Your AI assistant comes from your AI provider, under your own account with them. See the [plans](https://mindstrat.ai/pricing/).
 
 ### Can the assistant see my exchange API keys?
 
@@ -412,6 +412,10 @@ MindStrat and this server are software for researching, testing and running your
 - [Live trading in MindStrat](https://mindstrat.ai/features/live-trading/)
 - [How to backtest a crypto trading strategy](https://mindstrat.ai/guides/backtest-crypto-trading-strategy/)
 - [Plans and pricing](https://mindstrat.ai/pricing/)
+
+<a href="https://glama.ai/mcp/servers/MindStrat-AI/mindstrat-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/MindStrat-AI/mindstrat-mcp/badge" alt="MindStrat MCP server on Glama" />
+</a>
 
 ---
 

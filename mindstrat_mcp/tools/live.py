@@ -348,8 +348,8 @@ async def stop_live_strategy(
     _require_mutations_enabled("stop_live_strategy")
     if not confirm:
         raise McpToolError(
-            f"Refusing to stop {live_strategy_id}: pass confirm=true. Open "
-            "positions may be affected."
+            f"Refusing to stop {live_strategy_id}: pass confirm=true. Stopping does "
+            "not close an open position: it stays open on the exchange, unwatched."
         )
     result = await authed_request(
         client, "POST", f"/live/strategies/{live_strategy_id}/stop"

@@ -118,6 +118,11 @@ def from_response(response: httpx.Response) -> McpToolError:
             extra += f" available_capital={coded['available_capital']} (the most that can be withdrawn now)."
         if coded["code"] == "concurrent_change":
             extra += " Nothing was saved: retry with the same request_id."
+        if coded["code"] == "save.run_code_mismatch":
+            extra += (
+                " Nothing was saved: the last backtest ran other code than the strategy "
+                "loaded in the editor. Run editor_run_backtest, then save."
+            )
         return McpToolError(f"Backend error {status} [{coded['code']}]: {detail}.{extra}")
 
     return McpToolError(f"Backend error {status}: {detail}")
